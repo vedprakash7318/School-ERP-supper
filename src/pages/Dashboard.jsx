@@ -130,6 +130,14 @@ const Dashboard = () => {
             <tbody className="divide-y divide-slate-100">
               {stats?.recentSchools?.map((school) => {
                 const sub = school.subscriptions?.[0];
+                const isSuspended = school.status === 'SUSPENDED' || school.status === 'BLOCKED';
+                const isSubExpired =
+                  !sub ||
+                  sub.isExpired ||
+                  sub.status === 'EXPIRED' ||
+                  school.subscriptionStatus === 'EXPIRED' ||
+                  school.isSubscriptionActive === false ||
+                  (sub.endDate && new Date(sub.endDate) < new Date());
                 return (
                   <tr key={school.id} className="hover:bg-slate-50/60 transition-colors">
                     <td className="px-6 py-4 font-bold text-slate-900">{school.name}</td>
@@ -152,15 +160,19 @@ const Dashboard = () => {
                       )}
                     </td>
                     <td className="px-6 py-4">
-                      <span
-                        className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold ${
-                          school.status === 'ACTIVE'
-                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                            : 'bg-rose-50 text-rose-700 border border-rose-200'
-                        }`}
-                      >
-                        {school.status}
-                      </span>
+                      {isSuspended ? (
+                        <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                          SUSPENDED
+                        </span>
+                      ) : isSubExpired ? (
+                        <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                          EXPIRED
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          ACTIVE
+                        </span>
+                      )}
                     </td>
                     <td className="px-6 py-4 font-semibold text-slate-800">
                       {school._count?.students || 0}

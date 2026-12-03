@@ -18,6 +18,7 @@ import {
   ExternalLink,
   Check,
   Image,
+  AlertCircle,
 } from 'lucide-react';
 
 const Schools = () => {
@@ -361,6 +362,7 @@ const Schools = () => {
           >
             <option value="">All Statuses</option>
             <option value="ACTIVE">Active Only</option>
+            <option value="EXPIRED">Expired Subscriptions</option>
             <option value="SUSPENDED">Suspended Only</option>
           </select>
         </div>
@@ -400,6 +402,15 @@ const Schools = () => {
                   const principal = school.users?.find((u) => u.role === 'PRINCIPAL');
                   const sub = school.subscriptions?.[0];
                   const isSuspended = school.status === 'SUSPENDED' || school.status === 'BLOCKED';
+                  const isSubExpired =
+                    !sub ||
+                    sub.isExpired ||
+                    sub.status === 'EXPIRED' ||
+                    school.subscriptionStatus === 'EXPIRED' ||
+                    school.isSubscriptionActive === false ||
+                    (sub.endDate && new Date(sub.endDate) < new Date());
+                  const isSubActive =
+                    !isSuspended && !isSubExpired && (sub?.status === 'ACTIVE' || school.isSubscriptionActive);
                   const schoolAppBase = window.location.origin.replace('5173', '5174');
 
                   const loginUrl = `${schoolAppBase}/${school.slug}/login`;
@@ -514,16 +525,39 @@ const Schools = () => {
                       </td>
 
                       <td className="px-6 py-4">
-                        <span
-                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold ${
-                            isSuspended
-                              ? 'bg-rose-100 text-rose-800 border border-rose-300'
-                              : 'bg-emerald-100 text-emerald-800 border border-emerald-300'
-                          }`}
-                        >
-                          {isSuspended ? <Ban className="w-3.5 h-3.5" /> : <CheckCircle className="w-3.5 h-3.5" />}
-                          {school.status}
-                        </span>
+                        {isSuspended ? (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800 border border-rose-300">
+                            <Ban className="w-3.5 h-3.5" />
+                            SUSPENDED
+                          </span>
+                        ) : isSubExpired ? (
+                          <div className="space-y-0.5">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800 border border-rose-300">
+                              <AlertCircle className="w-3.5 h-3.5 text-rose-600" />
+                              EXPIRED
+                            </span>
+                            <div className="text-[11px] text-rose-600 font-semibold">
+                              {sub?.plan?.name || 'Trial'}
+                              {sub?.endDate ? ` • Exp: ${new Date(sub.endDate).toLocaleDateString()}` : ''}
+                            </div>
+                          </div>
+                        ) : isSubActive ? (
+                          <div className="space-y-0.5">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
+                              <CheckCircle className="w-3.5 h-3.5 text-emerald-600" />
+                              ACTIVE
+                            </span>
+                            <div className="text-[11px] text-slate-500 font-medium">
+                              {sub?.plan?.name || 'Active Plan'}
+                              {sub?.endDate ? ` • Till ${new Date(sub.endDate).toLocaleDateString()}` : ''}
+                            </div>
+                          </div>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300">
+                            <AlertCircle className="w-3.5 h-3.5 text-amber-600" />
+                            NO PLAN
+                          </span>
+                        )}
                       </td>
 
                       <td className="px-6 py-4 text-right">
