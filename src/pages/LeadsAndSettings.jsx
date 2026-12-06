@@ -6,7 +6,6 @@ import {
   MessageSquare,
   CheckCircle2,
   Download,
-  ExternalLink,
   Save,
   Phone,
   Mail,
@@ -35,8 +34,6 @@ const LeadsAndSettings = () => {
 
   const [config, setConfig] = useState({
     appDownloadUrl: '',
-    schoolAppUrl: '',
-    allowWebRedirect: false,
   });
   const [savingConfig, setSavingConfig] = useState(false);
   const [configSavedMsg, setConfigSavedMsg] = useState('');
@@ -145,7 +142,7 @@ const LeadsAndSettings = () => {
         />
       </div>
 
-      {/* App Download & Web Redirect Configuration Card */}
+      {/* App Download Link Configuration Card */}
       <form
         onSubmit={handleSaveConfig}
         className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4"
@@ -154,10 +151,10 @@ const LeadsAndSettings = () => {
           <div>
             <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
               <Download className="w-4 h-4 text-emerald-600" />
-              <span>Sales Website — App Download &amp; Redirect Control</span>
+              <span>Mobile App Download Link (Sales Website)</span>
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
-              Control what users see after Free Trial signup &amp; on Download App buttons. By default, no web redirect happens.
+              Users create their Free Trial account on the website, download this app, and log in using the same Email &amp; Password.
             </p>
           </div>
           {configSavedMsg && (
@@ -167,61 +164,27 @@ const LeadsAndSettings = () => {
           )}
         </div>
 
-        <div className="grid sm:grid-cols-2 gap-4 text-sm">
-          <div>
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-3 text-sm">
+          <div className="flex-1">
             <label className="block text-xs font-bold text-slate-700 mb-1">
-              Android App / APK Download URL
+              Android App / APK / Play Store Download URL
             </label>
             <input
               type="url"
-              value={config.appDownloadUrl}
+              value={config.appDownloadUrl || ''}
               onChange={(e) => setConfig({ ...config, appDownloadUrl: e.target.value })}
               placeholder="https://.../educloud-school-erp.apk or Play Store link"
-              className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-mono focus:outline-none focus:ring-2 focus:ring-brand-500"
+              className="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-xs font-mono focus:outline-none focus:ring-2 focus:ring-brand-500"
             />
-            <span className="text-[11px] text-slate-400 mt-1 block">
-              Used directly by the &ldquo;Download App&rdquo; button on the Sales Website.
-            </span>
           </div>
-
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">
-              School Web Portal URL (Optional Redirect)
-            </label>
-            <input
-              type="url"
-              value={config.schoolAppUrl}
-              onChange={(e) => setConfig({ ...config, schoolAppUrl: e.target.value })}
-              placeholder="https://school-erp-app.vercel.app"
-              className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-mono focus:outline-none focus:ring-2 focus:ring-brand-500"
-            />
-            <span className="text-[11px] text-slate-400 mt-1 block">
-              Only shown when the web redirect toggle below is turned ON.
-            </span>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-slate-100">
-          <label className="inline-flex items-center gap-2.5 cursor-pointer select-none">
-            <input
-              type="checkbox"
-              checked={Boolean(config.allowWebRedirect)}
-              onChange={(e) => setConfig({ ...config, allowWebRedirect: e.target.checked })}
-              className="w-4 h-4 rounded accent-emerald-600"
-            />
-            <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-              <ExternalLink className="w-3.5 h-3.5 text-slate-500" />
-              <span>Enable Web Portal Redirect Links after Free Trial Signup (Keep OFF for App Download only)</span>
-            </span>
-          </label>
 
           <button
             type="submit"
             disabled={savingConfig}
-            className="inline-flex items-center gap-1.5 px-4 py-2 bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white font-bold text-xs rounded-xl shadow-sm"
+            className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white font-bold text-xs rounded-xl shadow-sm flex-shrink-0"
           >
             <Save className="w-3.5 h-3.5" />
-            <span>{savingConfig ? 'Saving...' : 'Save App Settings'}</span>
+            <span>{savingConfig ? 'Saving...' : 'Save App Link'}</span>
           </button>
         </div>
       </form>
