@@ -4,7 +4,7 @@ import {
   LayoutDashboard,
   Building2,
   CreditCard,
-  Settings,
+  Sparkles,
   ShieldCheck,
   LogOut,
 } from 'lucide-react';
@@ -17,6 +17,7 @@ const Sidebar = () => {
     { to: '/', label: 'Overview', icon: LayoutDashboard },
     { to: '/schools', label: 'Schools & Admins', icon: Building2 },
     { to: '/subscriptions', label: 'Subscription Plans', icon: CreditCard },
+    { to: '/leads', label: 'Trials, Leads & App', icon: Sparkles },
   ];
 
   return (

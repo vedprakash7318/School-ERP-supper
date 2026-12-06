@@ -7,6 +7,7 @@ import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import Schools from './pages/Schools';
 import Subscriptions from './pages/Subscriptions';
+import LeadsAndSettings from './pages/LeadsAndSettings';
 
 const ProtectedLayout = () => {
   const { user, loading } = useAuth();
@@ -33,6 +34,7 @@ const ProtectedLayout = () => {
             <Route path="/" element={<Dashboard />} />
             <Route path="/schools" element={<Schools />} />
             <Route path="/subscriptions" element={<Subscriptions />} />
+            <Route path="/leads" element={<LeadsAndSettings />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </main>

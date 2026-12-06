@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import api from '../services/api';
 import StatsCard from '../components/StatsCard';
-import { Building2, Users, GraduationCap, CheckCircle, Ban, Layers, TrendingUp } from 'lucide-react';
+import { Building2, Users, GraduationCap, CheckCircle, Ban, Layers, Sparkles, MessageSquare } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 const Dashboard = () => {
@@ -82,8 +82,8 @@ const Dashboard = () => {
         />
       </div>
 
-      {/* Aggregate Counts */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+      {/* Aggregate Counts & Website Trial Leads */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         <StatsCard
           title="Total Students Enrolled"
           value={stats?.totalStudents || 0}
@@ -98,6 +98,24 @@ const Dashboard = () => {
           color="amber"
           subtitle="Teachers, HODs, & administrative staff"
         />
+        <Link to="/leads" className="block hover:scale-[1.01] transition-transform">
+          <StatsCard
+            title="Website Free Trials"
+            value={stats?.trialSignupsCount || 0}
+            icon={Sparkles}
+            color="brand"
+            subtitle="Registered via Sales Website →"
+          />
+        </Link>
+        <Link to="/leads" className="block hover:scale-[1.01] transition-transform">
+          <StatsCard
+            title="Website Enquiries"
+            value={stats?.enquiriesCount || 0}
+            icon={MessageSquare}
+            color="blue"
+            subtitle="Callback & demo requests →"
+          />
+        </Link>
       </div>
 
       {/* Recent Schools Table Preview */}
