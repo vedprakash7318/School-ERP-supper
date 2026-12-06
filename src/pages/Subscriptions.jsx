@@ -31,8 +31,6 @@ const Subscriptions = () => {
     price: '',
     durationDays: '30',
     description: '',
-    maxStudents: '1000',
-    maxStaff: '100',
   });
 
   const [formError, setFormError] = useState('');
@@ -87,8 +85,6 @@ const Subscriptions = () => {
       price: '',
       durationDays: '30',
       description: '',
-      maxStudents: '1000',
-      maxStaff: '100',
     });
     setFormError('');
     setFormSuccess('');
@@ -103,8 +99,6 @@ const Subscriptions = () => {
       price: plan.price.toString(),
       durationDays: plan.durationDays.toString(),
       description: plan.description || '',
-      maxStudents: plan.maxStudents.toString(),
-      maxStaff: plan.maxStaff.toString(),
     });
     setFormError('');
     setFormSuccess('');
@@ -229,17 +223,6 @@ const Subscriptions = () => {
                 <p className="text-xs text-slate-500 mt-2 line-clamp-2 min-h-[32px]">
                   {plan.description || 'Standard institutional license'}
                 </p>
-
-                <div className="mt-4 pt-4 border-t border-slate-100 space-y-1.5 text-xs text-slate-600">
-                  <div className="flex items-center gap-2">
-                    <Check className="w-3.5 h-3.5 text-emerald-500 flex-shrink-0" />
-                    <span>Max {plan.maxStudents} Students</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Check className="w-3.5 h-3.5 text-emerald-500 flex-shrink-0" />
-                    <span>Max {plan.maxStaff} Staff Members</span>
-                  </div>
-                </div>
               </div>
 
               <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400 font-semibold">
@@ -408,27 +391,6 @@ const Subscriptions = () => {
               placeholder="e.g. 1499"
               className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500 font-mono"
             />
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Max Students</label>
-              <input
-                type="number"
-                value={planForm.maxStudents}
-                onChange={(e) => setPlanForm({ ...planForm, maxStudents: e.target.value })}
-                className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Max Staff</label>
-              <input
-                type="number"
-                value={planForm.maxStaff}
-                onChange={(e) => setPlanForm({ ...planForm, maxStaff: e.target.value })}
-                className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500"
-              />
-            </div>
           </div>
 
           <div>
