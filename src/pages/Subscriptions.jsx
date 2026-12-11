@@ -35,6 +35,8 @@ const Subscriptions = () => {
 
   const [formError, setFormError] = useState('');
   const [formSuccess, setFormSuccess] = useState('');
+  const [submittingPlan, setSubmittingPlan] = useState(false);
+  const [deletingPlanId, setDeletingPlanId] = useState(null);
 
   const billingCycleDurations = {
     DAILY: 1,
@@ -115,8 +117,10 @@ const Subscriptions = () => {
 
   const handleSavePlan = async (e) => {
     e.preventDefault();
+    if (submittingPlan) return;
     setFormError('');
     setFormSuccess('');
+    setSubmittingPlan(true);
 
     try {
       if (editingPlan) {
@@ -138,12 +142,16 @@ const Subscriptions = () => {
       }, 800);
     } catch (err) {
       setFormError(err.response?.data?.message || 'Failed to save plan');
+    } finally {
+      setSubmittingPlan(false);
     }
   };
 
   const handleDeletePlan = async (plan) => {
+    if (deletingPlanId === plan.id) return;
     if (!window.confirm(`Delete plan "${plan.name}"?`)) return;
 
+    setDeletingPlanId(plan.id);
     try {
       const res = await api.delete(`/super-admin/plans/${plan.id}`);
       if (res.data.success) {
@@ -151,6 +159,8 @@ const Subscriptions = () => {
       }
     } catch (err) {
       alert(err.response?.data?.message || 'Failed to delete plan');
+    } finally {
+      setDeletingPlanId(null);
     }
   };
 
@@ -206,8 +216,9 @@ const Subscriptions = () => {
                       <Edit2 className="w-3.5 h-3.5" />
                     </button>
                     <button
+                      disabled={deletingPlanId === plan.id}
                       onClick={() => handleDeletePlan(plan)}
-                      className="p-1 text-slate-400 hover:text-rose-600 rounded transition-colors"
+                      className="p-1 text-slate-400 hover:text-rose-600 disabled:opacity-50 rounded transition-colors"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -414,9 +425,10 @@ const Subscriptions = () => {
             </button>
             <button
               type="submit"
-              className="px-5 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-xs font-bold shadow-md shadow-brand-600/30"
+              disabled={submittingPlan}
+              className="px-5 py-2 bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white rounded-xl text-xs font-bold shadow-md shadow-brand-600/30"
             >
-              {editingPlan ? 'Save Changes' : 'Create Plan'}
+              {submittingPlan ? 'Saving...' : editingPlan ? 'Save Changes' : 'Create Plan'}
             </button>
           </div>
         </form>

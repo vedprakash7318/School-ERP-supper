@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import api from '../services/api';
 import Pagination from '../components/Pagination';
 import Modal from '../components/Modal';
+import { resolveAssetUrl, prepareLogoDataUrl } from '../utils/assetUrl';
 import {
   Building2,
   Plus,
@@ -69,6 +70,10 @@ const Schools = () => {
 
   const [formError, setFormError] = useState('');
   const [formSuccess, setFormSuccess] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [busySchoolId, setBusySchoolId] = useState(null);
+  const [brokenLogos, setBrokenLogos] = useState({});
 
   useEffect(() => {
     fetchPlans();
@@ -139,27 +144,32 @@ const Schools = () => {
     }));
   };
 
-  // Upload logo to local backend folder /uploads/logos
+  // Upload logo with compression & durable Data URL persistence
   const handleLogoUpload = async (e) => {
-    const file = e.target.files[0];
-    if (file) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingLogo(true);
+    try {
+      const preparedDataUrl = await prepareLogoDataUrl(file);
+      let finalUrl = preparedDataUrl;
       try {
+        const blobRes = await fetch(preparedDataUrl);
+        const compressedBlob = await blobRes.blob();
         const formData = new FormData();
-        formData.append('file', file);
+        formData.append('file', compressedBlob, file.name || 'school-logo.png');
         const res = await api.post('/upload?type=logos', formData, {
           headers: { 'Content-Type': 'multipart/form-data' },
         });
-        if (res.data.success) {
-          setAddForm((prev) => ({ ...prev, logo: res.data.data.url }));
+        if (res.data?.success && res.data?.data?.url) {
+          finalUrl = res.data.data.url;
         }
       } catch (err) {
-        // Fallback to Base64
-        const reader = new FileReader();
-        reader.onloadend = () => {
-          setAddForm((prev) => ({ ...prev, logo: reader.result }));
-        };
-        reader.readAsDataURL(file);
+        console.error('Upload failed, using prepared Data URL:', err);
       }
+      setAddForm((prev) => ({ ...prev, logo: finalUrl }));
+    } finally {
+      setUploadingLogo(false);
+      e.target.value = '';
     }
   };
 
@@ -170,6 +180,7 @@ const Schools = () => {
   };
 
   const handleToggleStatus = async (school) => {
+    if (busySchoolId === school.id) return;
     const newStatus = school.status === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE';
     const confirmMsg =
       newStatus === 'SUSPENDED'
@@ -178,6 +189,7 @@ const Schools = () => {
 
     if (!window.confirm(confirmMsg)) return;
 
+    setBusySchoolId(school.id);
     try {
       const res = await api.patch(`/super-admin/schools/${school.id}/status`, { status: newStatus });
       if (res.data.success) {
@@ -185,10 +197,13 @@ const Schools = () => {
       }
     } catch (err) {
       alert(err.response?.data?.message || 'Failed to update status');
+    } finally {
+      setBusySchoolId(null);
     }
   };
 
   const handleDeleteSchool = async (school) => {
+    if (busySchoolId === school.id) return;
     if (
       !window.confirm(
         `DANGER: Are you sure you want to permanently delete "${school.name}"? This removes all students, staff, classes, and subscriptions for this school!`
@@ -196,6 +211,7 @@ const Schools = () => {
     )
       return;
 
+    setBusySchoolId(school.id);
     try {
       const res = await api.delete(`/super-admin/schools/${school.id}`);
       if (res.data.success) {
@@ -203,13 +219,17 @@ const Schools = () => {
       }
     } catch (err) {
       alert(err.response?.data?.message || 'Failed to delete school');
+    } finally {
+      setBusySchoolId(null);
     }
   };
 
   const handleCreateSchool = async (e) => {
     e.preventDefault();
+    if (submitting || uploadingLogo) return;
     setFormError('');
     setFormSuccess('');
+    setSubmitting(true);
 
     try {
       const res = await api.post('/super-admin/schools', addForm);
@@ -239,6 +259,8 @@ const Schools = () => {
       }
     } catch (err) {
       setFormError(err.response?.data?.message || 'Failed to create school');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -259,8 +281,10 @@ const Schools = () => {
 
   const handleUpdateAdmin = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     setFormError('');
     setFormSuccess('');
+    setSubmitting(true);
 
     try {
       const res = await api.put(`/super-admin/schools/${selectedSchool.id}/admin`, editAdminForm);
@@ -274,6 +298,8 @@ const Schools = () => {
       }
     } catch (err) {
       setFormError(err.response?.data?.message || 'Failed to update admin details');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -290,8 +316,10 @@ const Schools = () => {
 
   const handleAssignSub = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     setFormError('');
     setFormSuccess('');
+    setSubmitting(true);
 
     try {
       const res = await api.post('/super-admin/subscriptions/assign', {
@@ -309,6 +337,8 @@ const Schools = () => {
       }
     } catch (err) {
       setFormError(err.response?.data?.message || 'Failed to assign subscription');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -426,11 +456,14 @@ const Schools = () => {
                     >
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-3">
-                          {school.logo ? (
+                          {resolveAssetUrl(school.logo) && !brokenLogos[school.id] ? (
                             <img
-                              src={school.logo}
-                              alt="logo"
-                              className="w-10 h-10 rounded-xl object-cover border border-slate-200"
+                              src={resolveAssetUrl(school.logo)}
+                              alt={school.name || 'School Logo'}
+                              onError={() =>
+                                setBrokenLogos((prev) => ({ ...prev, [school.id]: true }))
+                              }
+                              className="w-10 h-10 rounded-xl object-contain bg-white p-0.5 border border-slate-200"
                             />
                           ) : (
                             <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-600 to-indigo-600 text-white font-black text-sm flex items-center justify-center">
@@ -583,8 +616,9 @@ const Schools = () => {
                           {/* Toggle Suspend / Unsuspend */}
                           <button
                             title={isSuspended ? 'Activate School' : 'Suspend School'}
+                            disabled={busySchoolId === school.id}
                             onClick={() => handleToggleStatus(school)}
-                            className={`p-1.5 rounded-lg transition-colors ${
+                            className={`p-1.5 rounded-lg transition-colors disabled:opacity-50 ${
                               isSuspended
                                 ? 'text-emerald-600 hover:bg-emerald-50'
                                 : 'text-amber-600 hover:bg-amber-50'
@@ -596,8 +630,9 @@ const Schools = () => {
                           {/* Delete School */}
                           <button
                             title="Delete School"
+                            disabled={busySchoolId === school.id}
                             onClick={() => handleDeleteSchool(school)}
-                            className="p-1.5 text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                            className="p-1.5 text-rose-600 hover:bg-rose-50 disabled:opacity-50 rounded-lg transition-colors"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -718,12 +753,15 @@ const Schools = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">School Logo (Upload)</label>
+            <label className="block text-xs font-bold text-slate-700 mb-1">
+              {uploadingLogo ? 'Uploading School Logo...' : 'School Logo (Upload)'}
+            </label>
             <input
               type="file"
               accept="image/*"
+              disabled={uploadingLogo}
               onChange={handleLogoUpload}
-              className="w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-brand-50 file:text-brand-700 hover:file:bg-brand-100"
+              className="w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-brand-50 file:text-brand-700 hover:file:bg-brand-100 disabled:opacity-50"
             />
           </div>
 
@@ -775,9 +813,10 @@ const Schools = () => {
             </button>
             <button
               type="submit"
-              className="px-5 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-xs font-bold shadow-md shadow-brand-600/30"
+              disabled={submitting || uploadingLogo}
+              className="px-5 py-2 bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white rounded-xl text-xs font-bold shadow-md shadow-brand-600/30"
             >
-              Register School & Owner
+              {uploadingLogo ? 'Uploading Logo...' : submitting ? 'Registering...' : 'Register School & Owner'}
             </button>
           </div>
         </form>
@@ -856,9 +895,10 @@ const Schools = () => {
             </button>
             <button
               type="submit"
-              className="px-5 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-xs font-bold shadow-md shadow-brand-600/30"
+              disabled={submitting}
+              className="px-5 py-2 bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white rounded-xl text-xs font-bold shadow-md shadow-brand-600/30"
             >
-              Update Credentials
+              {submitting ? 'Updating...' : 'Update Credentials'}
             </button>
           </div>
         </form>
@@ -908,9 +948,10 @@ const Schools = () => {
             </button>
             <button
               type="submit"
-              className="px-5 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-xs font-bold shadow-md shadow-brand-600/30"
+              disabled={submitting}
+              className="px-5 py-2 bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white rounded-xl text-xs font-bold shadow-md shadow-brand-600/30"
             >
-              Activate Subscription
+              {submitting ? 'Activating...' : 'Activate Subscription'}
             </button>
           </div>
         </form>
